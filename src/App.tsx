@@ -24,7 +24,10 @@ import {
   BadgeAlert,
   Paintbrush,
   Eye,
-  Download
+  Download,
+  Maximize2,
+  User,
+  Settings
 } from "lucide-react";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -79,6 +82,8 @@ export default function App() {
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [authForm, setAuthForm] = useState({ name: "", email: "", password: "" });
   const [authError, setAuthError] = useState<string>("");
+  const [profileModalOpen, setProfileModalOpen] = useState<boolean>(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState<boolean>(false);
 
   // Compact quick generation options
   const [isCompactForm, setIsCompactForm] = useState<boolean>(false);
@@ -88,6 +93,7 @@ export default function App() {
   const [isCostMinimized, setIsCostMinimized] = useState<boolean>(false);
   const [isSuggestionsMinimized, setIsSuggestionsMinimized] = useState<boolean>(false);
   const [isRenderMinimized, setIsRenderMinimized] = useState<boolean>(false);
+  const [fullscreenImage, setFullscreenImage] = useState<{ src: string; title: string; index: number } | null>(null);
   
   // Generator Multi-step form state management
   const [formStep, setFormStep] = useState<number>(1);
@@ -207,13 +213,13 @@ export default function App() {
     setUser(sessionUser);
     setAuthModalOpen(false);
     setAuthForm({ name: "", email: "", password: "" });
-    alert(`Welcome, ${sessionUser.name}! Your Apna Ghar architectural workspace has been fully initialized.`);
+    setActiveTab("home"); // Automatically redirect to Home page
   };
 
   const handleLogout = () => {
     localStorage.removeItem("apna_ghar_user");
     setUser(null);
-    alert("Session ended. You have logged out successfully.");
+    setActiveTab("login"); // Redirect to Login page/tab upon logout
   };
 
   // Saved Design management
@@ -338,8 +344,11 @@ export default function App() {
         onOpenAuth={() => {
           setAuthError("");
           setAuthMode("login");
+          setAuthForm({ name: "", email: "", password: "" });
           setAuthModalOpen(true);
         }}
+        onOpenProfile={() => setProfileModalOpen(true)}
+        onOpenSettings={() => setSettingsModalOpen(true)}
         savedCount={savedDesigns.length}
       />
 
@@ -347,6 +356,224 @@ export default function App() {
       <main className="flex-grow">
         <AnimatePresence mode="wait">
           
+          {/* DEDICATED LOGIN PAGE TAB */}
+          {activeTab === "login" && (
+            <motion.div
+              key="login_page_view"
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
+              transition={{ duration: 0.4 }}
+              className="py-12 md:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+                
+                {/* Left Side: Editorial Banner */}
+                <div className={`lg:col-span-6 p-8 sm:p-12 rounded-3xl flex flex-col justify-between relative overflow-hidden border ${
+                  isDark
+                    ? "bg-slate-900/50 border-slate-800 text-slate-100"
+                    : "bg-gradient-to-br from-[#2563EB]/10 via-indigo-50/50 to-white border-slate-150 text-[#0F172A]"
+                }`}>
+                  <div className="space-y-6">
+                    <div className="flex items-center space-x-2">
+                      <div className="bg-[#2563EB] text-white p-2.5 rounded-xl">
+                        <Sparkles className="h-5 w-5" />
+                      </div>
+                      <span className="text-xl font-extrabold tracking-tight">APNA GHAR AI</span>
+                    </div>
+
+                    <h2 className="text-3xl sm:text-4xl font-black font-display tracking-tight leading-tight pt-2">
+                      The Next Generation <br />
+                      <span className="text-[#2563EB]">Virtual Architect Portal</span>
+                    </h2>
+                    
+                    <p className={`text-sm leading-relaxed max-w-md ${isDark ? "text-slate-400" : "text-slate-650"}`}>
+                      An immersive AI-driven ecosystem designed to synthesize high-definition residential visualizations, calculate material cost forecasts, and audit strict Vastu plan parameters instantly.
+                    </p>
+                  </div>
+
+                  {/* Benefit highlights list */}
+                  <div className="space-y-4 pt-10 sm:pt-20">
+                    <div className="flex items-start space-x-3 text-xs font-semibold">
+                      <span className="text-emerald-500 font-bold shrink-0">✓</span>
+                      <span>Unlimited customized floorplans and material estimates.</span>
+                    </div>
+                    <div className="flex items-start space-x-3 text-xs font-semibold">
+                      <span className="text-emerald-500 font-bold shrink-0">✓</span>
+                      <span>High-resolution daytime & twilight 3D render galleries.</span>
+                    </div>
+                    <div className="flex items-start space-x-3 text-xs font-semibold">
+                      <span className="text-emerald-500 font-bold shrink-0">✓</span>
+                      <span>Encrypted cloud portfolio and project tracking.</span>
+                    </div>
+                  </div>
+
+                  {/* Copyright notice */}
+                  <div className={`text-[10px] uppercase font-bold tracking-widest pt-8 ${isDark ? "text-slate-500" : "text-slate-450"}`}>
+                    APNA GHAR © 2026 / SECURE GATEWAY
+                  </div>
+                </div>
+
+                {/* Right Side: The Interactive Form */}
+                <div className={`lg:col-span-6 p-8 sm:p-12 rounded-3xl border shadow-xl flex flex-col justify-center ${
+                  isDark ? "bg-[#1E293B] border-slate-700 text-white" : "bg-white border-slate-150 text-slate-900"
+                }`}>
+                  <div className="max-w-md mx-auto w-full space-y-6">
+                    <div>
+                      <h3 className="text-2xl font-black font-display tracking-tight">
+                        {authMode === "login" ? "Sign In Secure Session" : "Create My Free Account"}
+                      </h3>
+                      <p className={`text-xs mt-1.5 ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+                        {authMode === "login" 
+                          ? "Enter your credentials below to initialize your custom workspace." 
+                          : "Enter your full profile details below to register on Apna Ghar AI."}
+                      </p>
+                    </div>
+
+                    {/* Mode Selector */}
+                    <div className={`p-1 rounded-xl flex space-x-1 mb-6 border ${
+                      isDark ? "bg-slate-900/50 border-slate-700" : "bg-slate-100 border-slate-205"
+                    }`}>
+                      <button
+                        onClick={() => {
+                          setAuthMode("login");
+                          setAuthError("");
+                        }}
+                        className={`flex-1 py-3 rounded-lg text-xs font-bold tracking-wide transition cursor-pointer ${
+                          authMode === "login" 
+                            ? "bg-[#2563EB] text-white shadow" 
+                            : isDark ? "text-slate-400 hover:text-white" : "text-slate-500 hover:text-slate-800"
+                        }`}
+                      >
+                        Sign In
+                      </button>
+                      <button
+                        onClick={() => {
+                          setAuthMode("signup");
+                          setAuthError("");
+                        }}
+                        className={`flex-1 py-3 rounded-lg text-xs font-bold tracking-wide transition cursor-pointer ${
+                          authMode === "signup" 
+                            ? "bg-[#2563EB] text-white shadow" 
+                            : isDark ? "text-slate-400 hover:text-white" : "text-slate-500 hover:text-slate-800"
+                        }`}
+                      >
+                        Register
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleAuthSubmit} className="space-y-4">
+                      {authError && (
+                        <div className="bg-rose-50 border border-rose-200 p-3 rounded-xl text-rose-500 text-xs font-semibold leading-relaxed">
+                          ⚠️ {authError}
+                        </div>
+                      )}
+
+                      {authMode === "signup" && (
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 opacity-80">
+                            Full Name
+                          </label>
+                          <input
+                            type="text"
+                            value={authForm.name}
+                            onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })}
+                            className={`w-full py-2.5 px-4 rounded-xl border text-xs font-semibold outline-none focus:border-[#2563EB] ${
+                              isDark ? "bg-slate-900 border-slate-700 text-white" : "bg-white border-slate-200 text-slate-800"
+                            }`}
+                            placeholder="Enter your name e.g. Vineela"
+                            required
+                          />
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 opacity-80">
+                          Email Address
+                        </label>
+                        <input
+                          type="email"
+                          value={authForm.email}
+                          onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })}
+                          className={`w-full py-2.5 px-4 rounded-xl border text-xs font-semibold outline-none focus:border-[#2563EB] ${
+                            isDark ? "bg-slate-900 border-slate-700 text-white" : "bg-white border-slate-200 text-slate-800"
+                          }`}
+                          placeholder="your-name@example.com"
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 opacity-80">
+                          Password Key
+                        </label>
+                        <input
+                          type="password"
+                          value={authForm.password}
+                          onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
+                          className={`w-full py-2.5 px-4 rounded-xl border text-xs font-semibold outline-none focus:border-[#2563EB] ${
+                            isDark ? "bg-slate-900 border-slate-700 text-white" : "bg-white border-slate-200 text-slate-800"
+                          }`}
+                          placeholder="••••••••"
+                          required
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="w-full bg-[#2563EB] hover:bg-[#003FE2] text-white py-3 rounded-xl font-bold tracking-wide transition transform active:scale-95 text-xs shadow-md shadow-[#2563EB]/15 mt-3 cursor-pointer"
+                      >
+                        {authMode === "login" ? "Sign In Secure Session" : "Create My Free Account"}
+                      </button>
+                    </form>
+
+                    <div className="relative flex py-3 items-center">
+                      <div className="flex-grow border-t border-slate-700/20"></div>
+                      <span className={`flex-shrink mx-4 text-[9px] font-bold uppercase tracking-widest ${isDark ? "text-slate-500" : "text-slate-450"}`}>
+                        Or continue with
+                      </span>
+                      <div className="flex-grow border-t border-slate-700/20"></div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 pb-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const sUser = { name: "Google Member", email: "google.member@gmail.com" };
+                          localStorage.setItem("apna_ghar_user", JSON.stringify(sUser));
+                          setUser(sUser);
+                          setAuthModalOpen(false);
+                          setActiveTab("home");
+                        }}
+                        className={`py-2 px-3 border rounded-xl text-center flex items-center justify-center space-x-1.5 hover:bg-slate-50 text-[11px] font-bold transition cursor-pointer ${
+                          isDark ? "border-slate-700 bg-slate-900 hover:bg-slate-850" : "border-slate-200 bg-white"
+                        }`}
+                      >
+                        <span>Google Account</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const sUser = { name: "GitHub Architect", email: "github.dev@github.com" };
+                          localStorage.setItem("apna_ghar_user", JSON.stringify(sUser));
+                          setUser(sUser);
+                          setAuthModalOpen(false);
+                          setActiveTab("home");
+                        }}
+                        className={`py-2 px-3 border rounded-xl text-center flex items-center justify-center space-x-1.5 hover:bg-slate-50 text-[11px] font-bold transition cursor-pointer ${
+                          isDark ? "border-slate-700 bg-slate-900 hover:bg-slate-850" : "border-slate-200 bg-white"
+                        }`}
+                      >
+                        <span>GitHub Profile</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </motion.div>
+          )}
+
           {/* HOME PAGE TAB */}
           {activeTab === "home" && (
             <motion.div
@@ -1605,7 +1832,7 @@ export default function App() {
                       : activeRenders.interior[interiorAngle];
 
                     return (
-                      <div className="space-y-8">
+                      <div className="space-y-8 animate-fade-in">
                         
                         {/* Header and explanation */}
                         <div className={`p-6 rounded-2xl border flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition-colors duration-300 ${
@@ -1616,11 +1843,11 @@ export default function App() {
                           <div>
                             <div className="flex items-center space-x-2">
                               <span className="text-xs font-bold text-[#2563EB] bg-[#2563EB]/10 px-3 py-1 rounded-full uppercase tracking-wider">
-                                Apna Ghar Render Studio v2.0
+                                Apna Ghar Render Studio v2.5
                               </span>
                               {formData.inspirationImage && (
                                 <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100">
-                                  Inspiration Match OK
+                                  Inspiration Match Active
                                 </span>
                               )}
                             </div>
@@ -1640,7 +1867,7 @@ export default function App() {
                                   ? "bg-[#2563EB] text-white border-[#2563EB] shadow-md" 
                                   : isDark 
                                     ? "bg-slate-700 hover:bg-slate-650 border-slate-600 text-white" 
-                                    : "bg-white border-slate-205 text-slate-700 hover:bg-slate-100"
+                                    : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100"
                               }`}
                             >
                               <span>{isRenderMinimized ? "🔎 Expand Viewport" : "📱 Minimize Viewport"}</span>
@@ -1649,11 +1876,6 @@ export default function App() {
                               isDark ? "bg-slate-900 border-slate-700 text-slate-300" : "bg-white border-slate-200 text-slate-700"
                             }`}>
                               🏠 Style: <strong className={isDark ? "text-white" : "text-slate-900"}>{formData.houseStyle}</strong>
-                            </span>
-                            <span className={`text-xs py-1.5 px-3 rounded-lg border font-bold shrink-0 ${
-                              isDark ? "bg-slate-900 border-slate-700 text-slate-300" : "bg-white border-slate-200 text-slate-700"
-                            }`}>
-                              🎨 Palette: <strong className={isDark ? "text-white" : "text-slate-900"}>{formData.colorTheme}</strong>
                             </span>
                           </div>
                         </div>
@@ -1675,9 +1897,29 @@ export default function App() {
                           </div>
 
                           {/* View Screen */}
-                          <div className={`relative w-full bg-slate-950 flex items-center justify-center overflow-hidden transition-all duration-500 ${
-                            isRenderMinimized ? "aspect-[21/9] max-h-[180px] sm:max-h-[220px]" : "aspect-video max-h-[500px]"
-                          }`}>
+                          <div 
+                            title="Click image to view in Fullscreen Slide"
+                            onClick={() => {
+                              const activeIndex = (() => {
+                                const currentKey = renderType === "exterior" ? exteriorAngle : interiorAngle;
+                                const baseOffset = renderType === "exterior" ? 0 : 3;
+                                const idxInGroup = ["facade", "evening", "garden"].includes(currentKey)
+                                  ? ["facade", "evening", "garden"].indexOf(currentKey)
+                                  : ["living", "kitchen", "bedroom"].indexOf(currentKey);
+                                return baseOffset + (idxInGroup !== -1 ? idxInGroup : 0);
+                              })();
+                              setFullscreenImage({
+                                src: activeImage,
+                                title: renderType === "exterior" 
+                                  ? exteriorAngle === "facade" ? "Front Elevation Facade" : exteriorAngle === "evening" ? "Twilight Accent Elevation" : "Backyard Garden & Patio Deck"
+                                  : interiorAngle === "living" ? "Seamless Primary Living Lounge" : interiorAngle === "kitchen" ? "Modular L-Shaped Culinary Zone" : "Master Suite Restorative Sanctuary",
+                                index: activeIndex
+                              });
+                            }}
+                            className={`relative w-full bg-slate-950 flex items-center justify-center overflow-hidden transition-all duration-500 cursor-zoom-in group ${
+                              isRenderMinimized ? "aspect-[21/9] max-h-[180px] sm:max-h-[220px]" : "aspect-video max-h-[500px]"
+                            }`}
+                          >
                             <AnimatePresence mode="wait">
                               <motion.img
                                 key={activeImage}
@@ -1691,6 +1933,14 @@ export default function App() {
                                 referrerPolicy="no-referrer"
                               />
                             </AnimatePresence>
+
+                            {/* Floating zoom hint */}
+                            <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
+                              <span className="bg-slate-900/80 backdrop-blur-md text-white text-xs font-bold py-2 px-4 rounded-xl border border-white/10 flex items-center space-x-1.5 shadow-xl">
+                                <Maximize2 className="w-3.5 h-3.5 text-[#3B82F6]" />
+                                <span>Click to View Full Screen HD</span>
+                              </span>
+                            </div>
 
                             {/* Border Grid Rulers */}
                             <div className="absolute inset-x-0 top-0 h-4 border-b border-white/5 flex justify-between px-10 text-[9px] font-mono text-white/30 pointer-events-none items-center">
@@ -1710,7 +1960,7 @@ export default function App() {
                             {!isRenderMinimized && (
                               <div className="absolute bottom-4 left-4 bg-slate-900/90 backdrop-blur-md p-4 rounded-xl border border-white/10 text-white text-[11px] space-y-1 shadow-2xl pointer-events-none max-w-xs hidden sm:block animate-fade-in">
                                 <div className="font-bold text-slate-400 uppercase tracking-widest text-[9px]">Simulation Attributes</div>
-                                <div className="font-bold font-display text-[#2563EB] text-xs">Apna Ghar AI Design Card</div>
+                                <div className="font-bold font-display text-[#2563EB] text-xs font-sans">Apna Ghar AI Design Card</div>
                                 <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-slate-400 font-medium pt-1">
                                   <div>Plot Size:</div>
                                   <div className="text-white font-bold">{formData.plotWidth}' x {formData.plotLength}'</div>
@@ -1786,10 +2036,10 @@ export default function App() {
                                         }
                                         setExteriorAngle(ang.k as any);
                                       }}
-                                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition border ${
+                                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition border cursor-pointer ${
                                         exteriorAngle === ang.k
                                           ? "bg-white text-slate-900 border-white shadow-sm"
-                                          : "bg-slate-800/80 text-slate-300 border-slate-700/60 hover:bg-slate-850"
+                                          : "bg-slate-800/80 text-slate-300 border-slate-700/60 hover:bg-slate-800"
                                       }`}
                                     >
                                       {ang.label}
@@ -1812,10 +2062,10 @@ export default function App() {
                                         }
                                         setInteriorAngle(ang.k as any);
                                       }}
-                                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition border ${
+                                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition border cursor-pointer ${
                                         interiorAngle === ang.k
                                           ? "bg-white text-slate-900 border-white shadow-sm"
-                                          : "bg-slate-800/80 text-slate-300 border-slate-700/60 hover:bg-slate-850"
+                                          : "bg-slate-800/80 text-slate-300 border-slate-700/60 hover:bg-slate-800"
                                       }`}
                                     >
                                       {ang.label}
@@ -1829,16 +2079,20 @@ export default function App() {
                         </div>
 
                         {/* Interactive Play actions panel */}
-                        <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-150">
+                        <div className={`p-4 rounded-xl border flex flex-col sm:flex-row gap-4 justify-between items-center transition-colors duration-300 ${
+                          isDark ? "bg-slate-900/60 border-slate-800" : "bg-slate-50 border-slate-150"
+                        }`}>
                           <div className="space-y-0.5 text-center sm:text-left">
-                            <span className="block text-xs font-bold text-[#0F172A] font-display">Virtual Immersive Player</span>
-                            <span className="block text-[11px] text-slate-500 leading-relaxed">
-                              Run the simulated auto-walkthrough loop or open the target render to visualize details.
+                            <span className={`block text-xs font-bold font-display ${isDark ? "text-white" : "text-[#0F172A]"}`}>Cinematic Walkthrough Controller</span>
+                            <span className={`block text-[11px] leading-relaxed ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+                              Run the automated walkthrough loop that cycles through each specific house angle in high definition.
                             </span>
                           </div>
                           
                           <div className="flex flex-wrap gap-2 w-full sm:w-auto justify-center">
                             <button
+                              type="button"
+                              id="walkthrough_trigger"
                               onClick={() => {
                                 if (isWalkthroughActive) {
                                   if (walkthroughTimerId) clearInterval(walkthroughTimerId);
@@ -1868,21 +2122,25 @@ export default function App() {
                                   setWalkthroughTimerId(id);
                                 }
                               }}
-                              className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center space-x-1.5 shadow-sm ${
+                              className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center space-x-1.5 shadow-sm cursor-pointer ${
                                 isWalkthroughActive
-                                  ? "bg-rose-600 text-white hover:bg-rose-700"
+                                  ? "bg-rose-600 text-white hover:bg-rose-750"
                                   : "bg-[#0F172A] text-white hover:bg-slate-800"
                               }`}
                             >
                               <Eye className="w-3.5 h-3.5" />
-                              <span>{isWalkthroughActive ? "Stop Walkthrough" : "Play 3D Walkthrough Tour"}</span>
+                              <span>{isWalkthroughActive ? "Stop Live Walkthrough" : "Play 3D Walkthrough Tour"}</span>
                             </button>
 
                             <a
                               href={activeImage}
                               target="_blank"
                               rel="noreferrer"
-                              className="px-4 py-2 bg-white text-slate-700 border border-slate-200 rounded-lg text-xs font-bold hover:bg-slate-50 transition flex items-center space-x-1.5 shadow-sm"
+                              className={`px-4 py-2 border rounded-lg text-xs font-bold transition flex items-center space-x-1.5 shadow-sm ${
+                                isDark 
+                                  ? "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200" 
+                                  : "bg-white text-slate-700 border-slate-120 hover:bg-slate-50"
+                              }`}
                             >
                               <Download className="w-3.5 h-3.5" />
                               <span>Open Ultra HD Render</span>
@@ -1891,23 +2149,27 @@ export default function App() {
                         </div>
 
                         {/* Combined Specific guidelines checklists */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-2">
 
                           {/* Exterior specifications */}
-                          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                          <div className={`p-6 rounded-2xl border shadow-sm space-y-4 ${
+                            isDark ? "bg-slate-900/40 border-slate-800" : "bg-white border-slate-100"
+                          }`}>
                             <div className="flex items-center space-x-2 text-xs font-bold text-[#2563EB] tracking-wider uppercase">
                               <Sparkles className="h-4 w-4" />
-                              <span>AI Facade Specification details</span>
+                              <span>AI Facade Architectural Spec</span>
                             </div>
                             
-                            <h4 className="text-lg font-bold text-[#0F172A] font-display">{activeResult.exteriorConcept.title}</h4>
-                            <p className="text-xs text-slate-500 leading-relaxed">{activeResult.exteriorConcept.description}</p>
+                            <h4 className={`text-base font-extrabold font-display ${isDark ? "text-white" : "text-[#0F172A]"}`}>{activeResult.exteriorConcept.title}</h4>
+                            <p className="text-xs text-slate-400 leading-relaxed">{activeResult.exteriorConcept.description}</p>
                             
-                            <div className="space-y-2 pt-2 border-t border-slate-50">
-                              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Facade Details checklist</span>
+                            <div className="space-y-2 pt-2 border-t border-slate-700/10">
+                              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Facade Material Checklist</span>
                               <div className="flex flex-wrap gap-1.5">
                                 {activeResult.exteriorConcept.materials.map((m, idx) => (
-                                  <span key={idx} className="bg-slate-50 text-slate-700 text-[11px] px-2.5 py-1 rounded-md border border-slate-150">
+                                  <span key={idx} className={`text-[10.5px] px-2.5 py-1 rounded-md border ${
+                                    isDark ? "bg-slate-800/80 border-slate-700 text-slate-300" : "bg-slate-50 text-slate-700 border-slate-150"
+                                  }`}>
                                     🧱 {m}
                                   </span>
                                 ))}
@@ -1916,28 +2178,34 @@ export default function App() {
                           </div>
 
                           {/* Interior specifications */}
-                          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                          <div className={`p-6 rounded-2xl border shadow-sm space-y-4 ${
+                            isDark ? "bg-slate-900/40 border-slate-800" : "bg-white border-slate-100"
+                          }`}>
                             <div className="flex items-center space-x-2 text-xs font-bold text-emerald-500 tracking-wider uppercase">
                               <Paintbrush className="h-4 w-4" />
                               <span>AI Interior Material guides</span>
                             </div>
                             
-                            <h4 className="text-lg font-bold text-[#0F172A] font-display">{activeResult.interiorConcept.title}</h4>
-                            <p className="text-xs text-slate-500 leading-relaxed">{activeResult.interiorConcept.description}</p>
+                            <h4 className={`text-base font-extrabold font-display ${isDark ? "text-white" : "text-[#0F172A]"}`}>{activeResult.interiorConcept.title}</h4>
+                            <p className="text-xs text-slate-400 leading-relaxed">{activeResult.interiorConcept.description}</p>
                             
-                            <div className="space-y-2 pt-2 border-t border-slate-50">
+                            <div className="space-y-2 pt-2 border-t border-slate-700/10">
                               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Recommended Surface treatments</span>
                               <div className="flex flex-wrap gap-1.5">
                                 {activeResult.interiorConcept.materials.map((m, idx) => (
-                                  <span key={idx} className="bg-slate-50 text-slate-700 text-[11px] px-2.5 py-1 rounded-md border border-slate-150">
+                                  <span key={idx} className={`text-[10.5px] px-2.5 py-1 rounded-md border ${
+                                    isDark ? "bg-slate-800/80 border-slate-700 text-slate-300" : "bg-slate-50 text-slate-700 border-slate-150"
+                                  }`}>
                                     🎨 {m}
                                   </span>
                                 ))}
                               </div>
                             </div>
 
-                            <div className="bg-emerald-50/55 p-3 rounded-xl border border-emerald-100 text-xs font-medium text-emerald-800 leading-relaxed">
-                              🎨 <strong>Preferred Theme:</strong> {activeResult.interiorConcept.colorScheme || formData.colorTheme}
+                            <div className={`p-3 rounded-xl border text-xs font-medium leading-relaxed ${
+                              isDark ? "bg-emerald-950/20 border-emerald-900/30 text-emerald-400" : "bg-emerald-50/55 text-emerald-800 border-emerald-100"
+                            }`}>
+                              🎨 <strong>Preferred Tone Scheme:</strong> {activeResult.interiorConcept.colorScheme || formData.colorTheme}
                             </div>
                           </div>
 
@@ -2427,6 +2695,372 @@ export default function App() {
           </motion.div>
         </div>
       )}
+
+      {/* My Profile Modal */}
+      {profileModalOpen && user && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className={`w-full max-w-md rounded-2xl border p-6 sm:p-8 relative shadow-2xl text-left ${
+              isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-white border-slate-100 text-slate-900"
+            }`}
+          >
+            {/* Close Button */}
+            <button
+              onClick={() => setProfileModalOpen(false)}
+              className={`absolute top-4 right-4 p-2 rounded-full cursor-pointer transition ${
+                isDark ? "hover:bg-slate-700 text-slate-400" : "hover:bg-slate-100 text-slate-500"
+              }`}
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <h3 className="text-lg font-extrabold font-display flex items-center space-x-2 border-b pb-3 mb-5 border-slate-700/20">
+              <User className="w-5 h-5 text-[#2563EB]" />
+              <span>Workspace Profile</span>
+            </h3>
+
+            {/* Profile Hero Card */}
+            <div className={`p-4 rounded-xl mb-5 flex items-center space-x-4 border ${
+              isDark ? "bg-slate-900 border-slate-700" : "bg-slate-50 border-slate-205"
+            }`}>
+              <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-[#2563EB] to-indigo-600 text-white font-extrabold text-lg flex items-center justify-center shadow shrink-0">
+                {user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
+              </div>
+              <div className="overflow-hidden leading-tight">
+                <h4 className="text-base font-extrabold truncate">{user.name}</h4>
+                <p className={`text-xs truncate ${isDark ? "text-slate-400" : "text-slate-550"}`}>{user.email}</p>
+                <span className="inline-block mt-1.5 text-[9px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                  Active AI Architect Member
+                </span>
+              </div>
+            </div>
+
+            {/* Profile Statistics */}
+            <div className="space-y-3 mb-6">
+              <label className={`block text-[10px] font-bold uppercase tracking-widest ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+                Workspace Metrics
+              </label>
+              <div className="grid grid-cols-2 gap-3.5">
+                <div className={`p-3 rounded-lg border text-center ${
+                  isDark ? "bg-slate-900/55 border-slate-700" : "bg-slate-50 border-slate-205"
+                }`}>
+                  <p className="text-xl font-extrabold text-[#2563EB]">{savedDesigns.length}</p>
+                  <p className={`text-[10px] font-bold ${isDark ? "text-slate-400" : "text-slate-500"} mt-0.5`}>Saved Blueprints</p>
+                </div>
+                <div className={`p-3 rounded-lg border text-center ${
+                  isDark ? "bg-slate-900/55 border-slate-700" : "bg-slate-50 border-slate-205"
+                }`}>
+                  <p className="text-xl font-extrabold text-emerald-500">Unlimited</p>
+                  <p className={`text-[10px] font-bold ${isDark ? "text-slate-400" : "text-slate-500"} mt-0.5`}>Daily AI Quota</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Platform Details */}
+            <div className={`space-y-3.5 mb-6 text-xs ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+              <div className={`flex justify-between py-1 border-b ${isDark ? "border-slate-700/60" : "border-slate-100"}`}>
+                <span className="font-semibold">Joined Date</span>
+                <span className={`font-mono text-[11px] ${isDark ? "text-white" : "text-slate-900"}`}>June 12, 2026</span>
+              </div>
+              <div className={`flex justify-between py-1 border-b ${isDark ? "border-slate-700/60" : "border-slate-100"}`}>
+                <span className="font-semibold">Verification Badge</span>
+                <span className="text-emerald-500 font-bold">Authorized Account</span>
+              </div>
+              <div className={`flex justify-between py-1 border-b ${isDark ? "border-slate-700/60" : "border-slate-100"}`}>
+                <span className="font-semibold">Security Sockets</span>
+                <span className="bg-[#2563EB]/10 text-[#2563EB] text-[9.5px] px-2 py-0.5 rounded-full font-bold">SHA-256 Encrypted</span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setProfileModalOpen(false)}
+              className="w-full bg-[#2563EB] hover:bg-[#003FE2] text-white py-2.5 rounded-xl text-xs font-bold tracking-wide transition shadow-md shadow-[#2563EB]/15 cursor-pointer"
+            >
+              Done
+            </button>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Settings Modal */}
+      {settingsModalOpen && user && (() => {
+        const [tempName, setTempName] = useState(user.name);
+        const [settingsSuccess, setSettingsSuccess] = useState(false);
+
+        const handleSaveSettings = (e: React.FormEvent) => {
+          e.preventDefault();
+          if (!tempName.trim()) return;
+          
+          const updatedUser = { ...user, name: tempName };
+          localStorage.setItem("apna_ghar_user", JSON.stringify(updatedUser));
+          setUser(updatedUser);
+          
+          setSettingsSuccess(true);
+          setTimeout(() => {
+            setSettingsSuccess(false);
+            setSettingsModalOpen(false);
+          }, 1200);
+        };
+
+        return (
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className={`w-full max-w-md rounded-2xl border p-6 sm:p-8 relative shadow-2xl text-left ${
+                isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-white border-slate-100 text-slate-900"
+              }`}
+            >
+              {/* Close Button */}
+              <button
+                onClick={() => setSettingsModalOpen(false)}
+                className={`absolute top-4 right-4 p-2 rounded-full cursor-pointer transition ${
+                  isDark ? "hover:bg-slate-700 text-slate-400" : "hover:bg-slate-100 text-slate-500"
+                }`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <h3 className="text-lg font-extrabold font-display flex items-center space-x-2 border-b pb-3 mb-5 border-slate-700/20">
+                <Settings className="w-5 h-5 text-emerald-500" />
+                <span>Account Settings</span>
+              </h3>
+
+              {settingsSuccess && (
+                <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-xl text-emerald-600 text-xs font-bold mb-4 flex items-center space-x-2">
+                  <span>✓</span>
+                  <span>Settings updated successfully! Autosaving...</span>
+                </div>
+              )}
+
+              <form onSubmit={handleSaveSettings} className="space-y-4">
+                {/* Edit Profile Name */}
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 opacity-80">
+                    Display Name
+                  </label>
+                  <input
+                    type="text"
+                    value={tempName}
+                    onChange={(e) => setTempName(e.target.value)}
+                    className={`w-full py-2.5 px-4 rounded-xl border text-xs font-semibold outline-none focus:border-[#2563EB] ${
+                      isDark ? "bg-slate-900 border-slate-700 text-white" : "bg-white border-slate-205 text-slate-800"
+                    }`}
+                    placeholder="Enter full name"
+                    required
+                  />
+                </div>
+
+                {/* Account Email (Disabled status) */}
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 opacity-80">
+                    Registered Email (Read-Only)
+                  </label>
+                  <input
+                    type="email"
+                    value={user.email}
+                    disabled
+                    className={`w-full py-2.5 px-4 rounded-xl border text-xs font-semibold outline-none ${
+                      isDark ? "bg-slate-900/50 border-slate-800 text-slate-500" : "bg-slate-100/50 border-slate-150 text-slate-400"
+                    }`}
+                  />
+                </div>
+
+                {/* Design Preferences */}
+                <div className="space-y-2 pt-2">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider opacity-80">
+                    Architectural Preferences
+                  </label>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs py-1">
+                      <span className={`font-semibold ${isDark ? "text-slate-450" : "text-slate-500"}`}>Use High-Contrast Grids</span>
+                      <input type="checkbox" defaultChecked className="rounded text-[#2563EB] cursor-pointer" />
+                    </div>
+                    <div className="flex items-center justify-between text-xs py-1">
+                      <span className={`font-semibold ${isDark ? "text-slate-450" : "text-slate-500"}`}>Auto-Calculate Vastu Rules</span>
+                      <input type="checkbox" defaultChecked className="rounded text-[#2563EB] cursor-pointer" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex space-x-3 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setSettingsModalOpen(false)}
+                    className={`flex-1 py-2.5 text-xs font-bold rounded-xl border transition cursor-pointer ${
+                      isDark ? "border-slate-700 hover:bg-slate-805 text-slate-400" : "border-slate-205 text-slate-500 hover:bg-slate-50"
+                    }`}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 bg-[#2563EB] hover:bg-[#003FE2] text-white py-2.5 rounded-xl text-xs font-bold tracking-wide transition shadow-md shadow-[#2563EB]/15 cursor-pointer"
+                  >
+                    Save Changes
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        );
+      })()}
+
+      {/* FULLSCREEN IMAGE LIGHTBOX MODAL WITH FULL NATIVE PLAYBACK CAROUSEL AND DOWNLOADS */}
+      {fullscreenImage && activeResult && (() => {
+        const normalizedStyle = (() => {
+          const s = (activeResult?.exteriorConcept?.style || formData.houseStyle || "modern").toLowerCase();
+          if (s.includes("luxury")) return "luxury";
+          if (s.includes("traditional") || s.includes("heritage")) return "traditional";
+          if (s.includes("minimalist") || s.includes("minimal")) return "minimalist";
+          return "modern";
+        })();
+
+        const activeRenders = VISUAL_RENDERS[normalizedStyle] || VISUAL_RENDERS["modern"];
+
+        const slides = [
+          { src: activeRenders.exterior.facade, title: "Front Elevation Facade", category: "Exterior View", desc: "Daylight architectural perspective outlining main entrance portal, canopy angles, and material textures." },
+          { src: activeRenders.exterior.evening, title: "Twilight Accent Elevation", category: "Evening View", desc: "Evening lighting simulation detailing glowing perimeter beams and warm wash lighting aesthetics." },
+          { src: activeRenders.exterior.garden, title: "Backyard Garden & Patio Deck", category: "Garden Area", desc: "Micro courtyard integration styled with organic plants, premium louvers, and seating decks." },
+          { src: activeRenders.interior.living, title: "Seamless Primary Living Lounge", category: "Interior View", desc: "Spacious multi-activity lounge space emphasizing natural morning illumination and light stone paving." },
+          { src: activeRenders.interior.kitchen, title: "Modular L-Shaped Culinary Zone", category: "Kitchen Area", desc: "Ergonomic culinary suite structured with concealed pantries, sleek marble countertops, and ventilation chimneys." },
+          { src: activeRenders.interior.bedroom, title: "Master Suite Restorative Sanctuary", category: "Bedroom Suite", desc: "Stable southwest sanctuary designed with ash timber accents, indirect glowing coves, and acoustic treatments." }
+        ];
+
+        const currentIndex = fullscreenImage.index;
+
+        const handlePrev = (e: React.MouseEvent) => {
+          e.stopPropagation();
+          const prevIndex = (currentIndex - 1 + slides.length) % slides.length;
+          setFullscreenImage({
+            src: slides[prevIndex].src,
+            title: slides[prevIndex].title,
+            index: prevIndex
+          });
+        };
+
+        const handleNext = (e: React.MouseEvent) => {
+          e.stopPropagation();
+          const nextIndex = (currentIndex + 1) % slides.length;
+          setFullscreenImage({
+            src: slides[nextIndex].src,
+            title: slides[nextIndex].title,
+            index: nextIndex
+          });
+        };
+
+        return (
+          <div 
+            id="fullscreen_lightbox_overlay"
+            className="fixed inset-0 bg-slate-950/98 backdrop-blur-md z-[9999] flex flex-col items-center justify-between p-4 sm:p-6 text-white select-none transition-all duration-300 animate-fade-in"
+            onClick={() => setFullscreenImage(null)}
+          >
+            {/* Top Bar Navigation */}
+            <div className="w-full max-w-6xl flex items-center justify-between py-2 border-b border-white/10" onClick={(e) => e.stopPropagation()}>
+              <div className="flex flex-col">
+                <span className="text-[10px] font-bold text-[#2563EB] uppercase tracking-widest">
+                  Apna Ghar Ultra HD Render Viewer
+                </span>
+                <span className="text-sm font-extrabold truncate">
+                  {slides[currentIndex].title}
+                </span>
+              </div>
+
+              <div className="flex items-center space-x-3">
+                <span className="text-xs text-slate-500 font-mono tracking-wider bg-white/5 py-1 px-2.5 rounded-lg border border-white/10">
+                  Slide {currentIndex + 1} of {slides.length}
+                </span>
+                <a
+                  href={slides[currentIndex].src}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="bg-white/10 hover:bg-white/20 p-2 rounded-xl border border-white/10 transition flex items-center space-x-1 text-xs font-bold"
+                  title="Download Image"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Ultra HD</span>
+                </a>
+                <button
+                  type="button"
+                  id="close_lightbox_btn"
+                  onClick={() => setFullscreenImage(null)}
+                  className="bg-rose-500/15 hover:bg-rose-500 text-rose-400 hover:text-white p-2 rounded-xl transition border border-rose-500/20 cursor-pointer"
+                  title="Close Fullscreen"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Middle Main Image Showcase */}
+            <div className="relative w-full max-w-5xl flex-grow flex items-center justify-center py-6">
+              {/* Left Slider Arrow Button */}
+              <button
+                type="button"
+                id="lightbox_prev"
+                onClick={handlePrev}
+                className="absolute left-2 sm:left-4 z-10 bg-white/10 hover:bg-white/20 hover:scale-105 active:scale-95 text-white p-3 rounded-full border border-white/10 transition backdrop-blur-sm cursor-pointer"
+                title="Previous Image"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+
+              {/* Central high resolution preview frame */}
+              <div className="relative max-h-[70vh] sm:max-h-[75vh] w-full flex items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-slate-900 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+                <img
+                  src={slides[currentIndex].src}
+                  alt={slides[currentIndex].title}
+                  className="max-h-[70vh] sm:max-h-[75vh] w-auto max-w-full object-contain select-none shadow-inner"
+                  referrerPolicy="no-referrer"
+                />
+                
+                {/* Floating Category Indicator */}
+                <div className="absolute top-4 left-4 bg-slate-900/90 backdrop-blur-md border border-white/10 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full text-[#3B82F6]">
+                  {slides[currentIndex].category}
+                </div>
+              </div>
+
+              {/* Right Slider Arrow Button */}
+              <button
+                type="button"
+                id="lightbox_next"
+                onClick={handleNext}
+                className="absolute right-2 sm:right-4 z-10 bg-white/10 hover:bg-white/20 hover:scale-105 active:scale-95 text-white p-3 rounded-full border border-white/10 transition backdrop-blur-sm cursor-pointer"
+                title="Next Image"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </button>
+            </div>
+
+            {/* Bottom Accent and Slide Specific Description */}
+            <div className="w-full max-w-3xl text-center pb-4 text-slate-300 space-y-1.5" onClick={(e) => e.stopPropagation()}>
+              <p className="text-xs sm:text-sm leading-relaxed max-w-2xl mx-auto text-slate-300 font-medium">
+                {slides[currentIndex].desc}
+              </p>
+              <div className="flex justify-center space-x-1.5">
+                {slides.map((_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => {
+                      setFullscreenImage({
+                        src: slides[i].src,
+                        title: slides[i].title,
+                        index: i
+                      });
+                    }}
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      i === currentIndex ? "w-6 bg-[#2563EB]" : "w-2 bg-white/20 hover:bg-white/40"
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+
+          </div>
+        );
+      })()}
     </div>
   );
 }
