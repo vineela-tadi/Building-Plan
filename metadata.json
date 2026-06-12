@@ -1,0 +1,6 @@
+{
+  "name": "Apna Ghar",
+  "description": "AI-Powered House Design Platform. Generate personalized house plans, interior concepts, exterior designs, and estimated construction costs instantly with AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
