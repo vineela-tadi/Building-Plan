@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Sparkles,
@@ -29,6 +29,17 @@ import {
   User,
   Settings
 } from "lucide-react";
+import { 
+  onAuthStateChanged, 
+  signInWithEmailAndPassword, 
+  createUserWithEmailAndPassword, 
+  updateProfile, 
+  signOut, 
+  signInWithPopup, 
+  GoogleAuthProvider, 
+  GithubAuthProvider 
+} from "firebase/auth";
+import { auth } from "./lib/firebase";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import FloorPlanBlueprint from "./components/FloorPlanBlueprint";
@@ -58,14 +69,25 @@ export default function App() {
   };
 
   // User Accounts & Authentication Session Trackers
-  const [user, setUser] = useState<{ name: string; email: string } | null>(() => {
-    try {
-      const saved = localStorage.getItem("apna_ghar_user");
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState<{ name: string; email: string } | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      if (firebaseUser) {
+        setUser({
+          name: firebaseUser.displayName || firebaseUser.email?.split("@")[0].toUpperCase() || "Member",
+          email: firebaseUser.email || ""
+        });
+        // Automatically redirect to Home page on successful login if they were on login page
+        setActiveTab((prev) => prev === "login" ? "home" : prev);
+      } else {
+        setUser(null);
+      }
+      setAuthLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
 
   // Saved designs in local portfolio
   const [savedDesigns, setSavedDesigns] = useState<any[]>(() => {
@@ -188,7 +210,18 @@ export default function App() {
   };
 
   // Auth action handlers
-  const handleAuthSubmit = (e: React.FormEvent) => {
+  const handleDemoBypass = (role: "google" | "github" | "default") => {
+    const sUser = {
+      name: role === "google" ? "Google Demo User" : role === "github" ? "GitHub Demo Architect" : "Offline Demo Member",
+      email: role === "google" ? "google.demo@example.com" : role === "github" ? "github.demo@example.com" : "demo@example.com"
+    };
+    setUser(sUser);
+    setAuthModalOpen(false);
+    setActiveTab("home");
+    setAuthError("");
+  };
+
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError("");
 
@@ -202,24 +235,80 @@ export default function App() {
       return;
     }
 
-    // Success Simulation with dynamic data
-    const activeUserName = authMode === "signup" ? authForm.name : authForm.email.split("@")[0].toUpperCase();
-    const sessionUser = {
-      name: activeUserName,
-      email: authForm.email
-    };
-
-    localStorage.setItem("apna_ghar_user", JSON.stringify(sessionUser));
-    setUser(sessionUser);
-    setAuthModalOpen(false);
-    setAuthForm({ name: "", email: "", password: "" });
-    setActiveTab("home"); // Automatically redirect to Home page
+    try {
+      if (authMode === "signup") {
+        const userCredential = await createUserWithEmailAndPassword(auth, authForm.email, authForm.password);
+        await updateProfile(userCredential.user, { displayName: authForm.name });
+        setUser({
+          name: authForm.name,
+          email: authForm.email
+        });
+      } else {
+        await signInWithEmailAndPassword(auth, authForm.email, authForm.password);
+      }
+      setAuthModalOpen(false);
+      setAuthForm({ name: "", email: "", password: "" });
+      setActiveTab("home");
+    } catch (err: any) {
+      console.error("Auth error:", err);
+      let message = "An authentication error occurred. Please check your credentials.";
+      if (err.code === "auth/configuration-not-found" || (err.message && err.message.includes("configuration-not-found"))) {
+        message = "Firebase Auth configuration-not-found: Please enable 'Email/Password' and 'Google' providers in your Firebase Project Console under Build > Authentication > Sign-in method for project 'apna-ghar-c1eee'.";
+      } else if (err.code === "auth/email-already-in-use") {
+        message = "This email is already registered.";
+      } else if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" || err.code === "auth/user-not-found" || err.code === "auth/invalid-email") {
+        message = "Invalid email or password.";
+      } else if (err.code === "auth/weak-password") {
+        message = "Password must be at least 6 characters.";
+      } else if (err.message) {
+        message = err.message;
+      }
+      setAuthError(message);
+    }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("apna_ghar_user");
-    setUser(null);
-    setActiveTab("login"); // Redirect to Login page/tab upon logout
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      setUser(null);
+      setActiveTab("login"); // Redirect to Login page/tab upon logout
+    } catch (err) {
+      console.error("Error signing out:", err);
+    }
+  };
+
+  const handleGoogleSocialAuth = async () => {
+    setAuthError("");
+    try {
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+      setAuthModalOpen(false);
+      setActiveTab("home");
+    } catch (err: any) {
+      console.error("Google Auth error:", err);
+      if (err.code === "auth/configuration-not-found" || (err.message && err.message.includes("configuration-not-found"))) {
+        setAuthError("Firebase Auth configuration-not-found: Please enable 'Google' provider in your Firebase Project Console (Build > Authentication > Sign-in method) for project 'apna-ghar-c1eee'.");
+      } else {
+        setAuthError(err.message || "Google Authentication failed.");
+      }
+    }
+  };
+
+  const handleGithubSocialAuth = async () => {
+    setAuthError("");
+    try {
+      const provider = new GithubAuthProvider();
+      await signInWithPopup(auth, provider);
+      setAuthModalOpen(false);
+      setActiveTab("home");
+    } catch (err: any) {
+      console.error("GitHub Auth error:", err);
+      if (err.code === "auth/configuration-not-found" || (err.message && err.message.includes("configuration-not-found"))) {
+        setAuthError("Firebase Auth configuration-not-found: Please enable 'GitHub' provider in your Firebase Project Console (Build > Authentication > Sign-in method) for project 'apna-ghar-c1eee'.");
+      } else {
+        setAuthError(err.message || "GitHub Authentication failed.");
+      }
+    }
   };
 
   // Saved Design management
@@ -464,8 +553,22 @@ export default function App() {
 
                     <form onSubmit={handleAuthSubmit} className="space-y-4">
                       {authError && (
-                        <div className="bg-rose-50 border border-rose-200 p-3 rounded-xl text-rose-500 text-xs font-semibold leading-relaxed">
-                          ⚠️ {authError}
+                        <div className="bg-rose-50 border border-rose-200 p-4 rounded-xl text-rose-700 text-xs font-semibold leading-relaxed space-y-3">
+                          <p>⚠️ {authError}</p>
+                          {authError.includes("configuration-not-found") && (
+                            <div className="pt-2 border-t border-rose-200/50">
+                              <p className="text-[10px] text-slate-600 mb-2 font-medium">
+                                Keep testing instantly without completing the cloud configuration by launching the Sandbox Demo Session:
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => handleDemoBypass("default")}
+                                className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white font-bold py-1.5 px-3 rounded-lg text-[10px] uppercase tracking-wider transition active:scale-95 cursor-pointer shadow-sm w-full text-center block"
+                              >
+                                🔑 Launch Sandbox/Demo Session
+                              </button>
+                            </div>
+                          )}
                         </div>
                       )}
 
@@ -538,13 +641,7 @@ export default function App() {
                     <div className="grid grid-cols-2 gap-3 pb-2">
                       <button
                         type="button"
-                        onClick={() => {
-                          const sUser = { name: "Google Member", email: "google.member@gmail.com" };
-                          localStorage.setItem("apna_ghar_user", JSON.stringify(sUser));
-                          setUser(sUser);
-                          setAuthModalOpen(false);
-                          setActiveTab("home");
-                        }}
+                        onClick={handleGoogleSocialAuth}
                         className={`py-2 px-3 border rounded-xl text-center flex items-center justify-center space-x-1.5 hover:bg-slate-50 text-[11px] font-bold transition cursor-pointer ${
                           isDark ? "border-slate-700 bg-slate-900 hover:bg-slate-850" : "border-slate-200 bg-white"
                         }`}
@@ -553,13 +650,7 @@ export default function App() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          const sUser = { name: "GitHub Architect", email: "github.dev@github.com" };
-                          localStorage.setItem("apna_ghar_user", JSON.stringify(sUser));
-                          setUser(sUser);
-                          setAuthModalOpen(false);
-                          setActiveTab("home");
-                        }}
+                        onClick={handleGithubSocialAuth}
                         className={`py-2 px-3 border rounded-xl text-center flex items-center justify-center space-x-1.5 hover:bg-slate-50 text-[11px] font-bold transition cursor-pointer ${
                           isDark ? "border-slate-700 bg-slate-900 hover:bg-slate-850" : "border-slate-200 bg-white"
                         }`}
@@ -2590,8 +2681,22 @@ export default function App() {
             {/* Form Fields panel */}
             <form onSubmit={handleAuthSubmit} className="space-y-4">
               {authError && (
-                <div className="bg-rose-50 border border-rose-200 p-3 rounded-lg text-rose-500 text-xs font-semibold leading-relaxed">
-                  ⚠️ {authError}
+                <div className="bg-rose-50 border border-rose-200 p-4 rounded-xl text-rose-700 text-xs font-semibold leading-relaxed space-y-3">
+                  <p>⚠️ {authError}</p>
+                  {authError.includes("configuration-not-found") && (
+                    <div className="pt-2 border-t border-rose-200/50">
+                      <p className="text-[10px] text-slate-600 mb-2 font-medium">
+                        Keep testing instantly without completing the cloud configuration by launching the Sandbox Demo Session:
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handleDemoBypass("default")}
+                        className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white font-bold py-1.5 px-3 rounded-lg text-[10px] uppercase tracking-wider transition active:scale-95 cursor-pointer shadow-sm w-full text-center block"
+                      >
+                        🔑 Launch Sandbox/Demo Session
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -2663,13 +2768,7 @@ export default function App() {
             <div className="grid grid-cols-2 gap-3 pb-2">
               <button
                 type="button"
-                onClick={() => {
-                  const sUser = { name: "Google Member", email: "google.member@gmail.com" };
-                  localStorage.setItem("apna_ghar_user", JSON.stringify(sUser));
-                  setUser(sUser);
-                  setAuthModalOpen(false);
-                  alert("Successfully authorized via Google SSO authentication.");
-                }}
+                onClick={handleGoogleSocialAuth}
                 className={`py-2 px-3 border rounded-xl text-center flex items-center justify-center space-x-1.5 hover:bg-slate-50 text-[11px] font-bold transition cursor-pointer ${
                   isDark ? "border-slate-700 bg-slate-900 hover:bg-slate-850" : "border-slate-200 bg-white"
                 }`}
@@ -2678,13 +2777,7 @@ export default function App() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  const sUser = { name: "GitHub Architect", email: "github.dev@github.com" };
-                  localStorage.setItem("apna_ghar_user", JSON.stringify(sUser));
-                  setUser(sUser);
-                  setAuthModalOpen(false);
-                  alert("Successfully authorized via GitHub Developer API keys.");
-                }}
+                onClick={handleGithubSocialAuth}
                 className={`py-2 px-3 border rounded-xl text-center flex items-center justify-center space-x-1.5 hover:bg-slate-50 text-[11px] font-bold transition cursor-pointer ${
                   isDark ? "border-slate-700 bg-slate-900 hover:bg-slate-850" : "border-slate-200 bg-white"
                 }`}
@@ -2789,19 +2882,25 @@ export default function App() {
         const [tempName, setTempName] = useState(user.name);
         const [settingsSuccess, setSettingsSuccess] = useState(false);
 
-        const handleSaveSettings = (e: React.FormEvent) => {
+        const handleSaveSettings = async (e: React.FormEvent) => {
           e.preventDefault();
           if (!tempName.trim()) return;
           
-          const updatedUser = { ...user, name: tempName };
-          localStorage.setItem("apna_ghar_user", JSON.stringify(updatedUser));
-          setUser(updatedUser);
-          
-          setSettingsSuccess(true);
-          setTimeout(() => {
-            setSettingsSuccess(false);
-            setSettingsModalOpen(false);
-          }, 1200);
+          try {
+            if (auth.currentUser) {
+              await updateProfile(auth.currentUser, { displayName: tempName });
+            }
+            const updatedUser = { ...user, name: tempName };
+            setUser(updatedUser);
+            
+            setSettingsSuccess(true);
+            setTimeout(() => {
+              setSettingsSuccess(false);
+              setSettingsModalOpen(false);
+            }, 1200);
+          } catch (err) {
+            console.error("Error updating profile displayName in Firebase:", err);
+          }
         };
 
         return (
